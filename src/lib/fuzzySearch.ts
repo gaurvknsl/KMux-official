@@ -17,8 +17,8 @@ export const fuzzyIncludesNormalized = (
 
   let queryIndex = 0;
   for (const char of normalizedText) {
-    if (char === normalizedQuery[queryIndex]) {
-      queryIndex += 1;
+    if (char.codePointAt(0) === normalizedQuery.codePointAt(queryIndex)) {
+      queryIndex += char.length;
       if (queryIndex === normalizedQuery.length) {
         return true;
       }

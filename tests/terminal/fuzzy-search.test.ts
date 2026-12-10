@@ -10,6 +10,13 @@ test('fuzzy search matches non-contiguous terminal labels and commands', () => {
   assert.equal(fuzzyIncludes('Terminal 12', 't21'), false);
 });
 
+test('fuzzy search matches terminal labels containing supplementary Unicode characters', () => {
+  assert.equal(fuzzyIncludes('Build 🚀 logs', '🚀'), true);
+  assert.equal(fuzzyIncludes('Build 🚀 logs', 'b🚀g'), true);
+  assert.equal(fuzzyIncludes('Build 🚀 logs', 'b🚁g'), false);
+  assert.equal(fuzzyIncludes('Build 🚀 logs', 'g🚀'), false);
+});
+
 test('fuzzy search matches WSL cwd fields in terminal search text', () => {
   const session: TerminalSessionSnapshot = {
     terminalId: 'terminal-1',
