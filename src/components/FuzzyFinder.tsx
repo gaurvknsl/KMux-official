@@ -7,6 +7,7 @@ import {
 } from "../terminal/shared/cwd-format";
 import { useTerminalRuntime } from "../terminal/renderer/context/useTerminalRuntime";
 import { fuzzyIncludesNormalized, normalizeSearchText } from "../lib/fuzzySearch";
+import { selectTerminalResult } from "../lib/terminalSelection";
 
 /** PTY terminal identifiers that should never be displayed as process labels.
  *  Stored in lowercase for case-insensitive comparison. */
@@ -47,7 +48,7 @@ export const FuzzyFinder: React.FC = () => {
   } = useCanvasStore();
   const { sessions } = useTerminalRuntime();
   const [query, setQuery] = useState("");
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const allTerminals = workspaces.flatMap((ws, wsIdx) =>
@@ -71,24 +72,26 @@ export const FuzzyFinder: React.FC = () => {
     );
   });
 
+  const selected = selectTerminalResult(filtered, selectedId);
+
   useEffect(() => {
     if (isSearchOpen) {
       setQuery("");
-      setSelectedIndex(0);
+      setSelectedId(null);
       setTimeout(() => inputRef.current?.focus(), 10);
     }
   }, [isSearchOpen]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
-      setSelectedIndex((prev) => Math.min(prev + 1, filtered.length - 1));
+      setSelectedId((prev) => selectTerminalResult(filtered, prev, 1)?.id ?? null);
       e.preventDefault();
     } else if (e.key === "ArrowUp") {
-      setSelectedIndex((prev) => Math.max(prev - 1, 0));
+      setSelectedId((prev) => selectTerminalResult(filtered, prev, -1)?.id ?? null);
       e.preventDefault();
     } else if (e.key === "Enter") {
-      if (filtered[selectedIndex]) {
-        jumpToGlobalTerminal(filtered[selectedIndex].id);
+      if (selected) {
+        jumpToGlobalTerminal(selected.id);
       }
     } else if (e.key === "Escape") {
       toggleSearch();
@@ -146,7 +149,7 @@ export const FuzzyFinder: React.FC = () => {
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
-              setSelectedIndex(0);
+              setSelectedId(null);
             }}
             onKeyDown={handleKeyDown}
           />
@@ -166,7 +169,8 @@ export const FuzzyFinder: React.FC = () => {
               no results
             </div>
           ) : (
-            filtered.map((t, i) => {
+            filtered.map((t) => {
+              const isSelected = t.id === selected?.id;
               const session = sessions[t.id];
               const label = getTerminalLabel(session, t.title);
               const shell = session?.shell;
@@ -183,15 +187,15 @@ export const FuzzyFinder: React.FC = () => {
                   style={{
                     height: "30px",
                     background:
-                      i === selectedIndex ? `${theme.accent}18` : "transparent",
+                      isSelected ? `${theme.accent}18` : "transparent",
                     outline:
-                      i === selectedIndex
+                      isSelected
                         ? `1px solid ${theme.accent}`
                         : "1px solid transparent",
                     outlineOffset: "-1px",
                   }}
                   onClick={() => jumpToGlobalTerminal(t.id)}
-                  onMouseEnter={() => setSelectedIndex(i)}
+                  onMouseEnter={() => setSelectedId(t.id)}
                 >
                   <svg
                     width="12"
@@ -201,7 +205,7 @@ export const FuzzyFinder: React.FC = () => {
                     stroke="currentColor"
                     strokeWidth="2"
                     style={{
-                      color: i === selectedIndex ? theme.accent : theme.textDim,
+                      color: isSelected ? theme.accent : theme.textDim,
                       flexShrink: 0,
                     }}
                   >
@@ -210,7 +214,7 @@ export const FuzzyFinder: React.FC = () => {
                   </svg>
                   <span
                     style={{
-                      color: i === selectedIndex ? theme.text : theme.textDim,
+                      color: isSelected ? theme.text : theme.textDim,
                       fontFamily: "JetBrains Mono, monospace",
                       fontSize: "12px",
                       flex: 1,
@@ -224,10 +228,10 @@ export const FuzzyFinder: React.FC = () => {
                   {cwdHint ? (
                     <span
                       style={{
-                        color: i === selectedIndex ? theme.accent : theme.textDim,
+                        color: isSelected ? theme.accent : theme.textDim,
                         fontFamily: "JetBrains Mono, monospace",
                         fontSize: "10px",
-                        opacity: i === selectedIndex ? 0.9 : 0.62,
+                        opacity: isSelected ? 0.9 : 0.62,
                         flexShrink: 1,
                         minWidth: 0,
                         overflow: "hidden",
