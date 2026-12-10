@@ -58,3 +58,6 @@ jobs:
         run: |
           if (!(Test-Path 'out/kmux-win32-x64/kmux.exe' -PathType Leaf)) { throw 'Missing packaged executable' }
           if (!(Test-Path 'out/kmux-win32-x64/resources/app.asar' -PathType Leaf)) { throw 'Missing packaged app archive' }
+
+      - name: Open a real terminal from the packed application
+        run: pnpm exec electron tests/smoke/windows-packaged-terminal.cjs
