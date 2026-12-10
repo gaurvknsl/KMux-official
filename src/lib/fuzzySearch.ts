@@ -1,5 +1,11 @@
+const LATIN_DIACRITICS = /(\p{Script=Latin})(?:(?=\p{Diacritic})\p{M})+/gu;
+
+/** Normalize matching text only; UI labels keep their original spelling. */
 export const normalizeSearchText = (value: string): string => {
-  return value.trim().toLowerCase();
+  return value.trim().toLowerCase()
+    .normalize('NFD')
+    .replace(LATIN_DIACRITICS, '$1')
+    .normalize('NFC');
 };
 
 /**

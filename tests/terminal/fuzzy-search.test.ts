@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fuzzyIncludes } from '../../src/lib/fuzzySearch.ts';
+import { fuzzyIncludes, normalizeSearchText } from '../../src/lib/fuzzySearch.ts';
 import { getTerminalSearchText } from '../../src/terminal/shared/cwd-format.ts';
 import type { TerminalSessionSnapshot } from '../../src/terminal/shared/terminal-types.ts';
 
@@ -15,6 +15,18 @@ test('fuzzy search matches terminal labels containing supplementary Unicode char
   assert.equal(fuzzyIncludes('Build 🚀 logs', 'b🚀g'), true);
   assert.equal(fuzzyIncludes('Build 🚀 logs', 'b🚁g'), false);
   assert.equal(fuzzyIncludes('Build 🚀 logs', 'g🚀'), false);
+});
+
+test('fuzzy search treats composed and decomposed Latin accents as their base letters', () => {
+  assert.equal(fuzzyIncludes('CAFÉ 🚀 logs', 'cafe🚀'), true);
+  assert.equal(fuzzyIncludes('Cafe\u0301 logs', 'cafel'), true);
+  assert.equal(fuzzyIncludes('Cafe logs', 'CAFÉ'), true);
+  assert.equal(fuzzyIncludes('Café logs', 'cafelx'), false);
+});
+
+test('search normalization preserves non-Latin marks and emoji variation selectors', () => {
+  assert.equal(normalizeSearchText('हिंदी 🏳️‍🌈'), 'हिंदी 🏳️‍🌈');
+  assert.equal(normalizeSearchText('\u0301'), '\u0301');
 });
 
 test('fuzzy search matches WSL cwd fields in terminal search text', () => {
