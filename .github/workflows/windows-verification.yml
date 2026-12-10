@@ -1,0 +1,60 @@
+name: Windows verification
+
+on:
+  push:
+    branches:
+      - chip/kmux-windows-verify
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.22.3'
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: '10.28.2'
+
+      - name: Verify tools
+        shell: pwsh
+        run: |
+          if ((node --version) -ne 'v24.22.3') { throw 'Unexpected Node.js version' }
+          if ((pnpm --version) -ne '10.28.2') { throw 'Unexpected pnpm version' }
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test terminal
+        run: pnpm test:terminal
+
+      - name: Test diff
+        run: pnpm test:diff
+
+      - name: Test explorer
+        run: pnpm test:explorer
+
+      - name: Package app without publishing
+        run: pnpm package --platform win32 --arch x64
+
+      - name: Verify packaged files
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'out/kmux-win32-x64/kmux.exe' -PathType Leaf)) { throw 'Missing packaged executable' }
+          if (!(Test-Path 'out/kmux-win32-x64/resources/app.asar' -PathType Leaf)) { throw 'Missing packaged app archive' }
